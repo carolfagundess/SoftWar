@@ -1,17 +1,24 @@
 const CONFIG = {
   CANVAS_WIDTH: 800,
   CANVAS_HEIGHT: 600,
+  COLORS: {
+    BG: "#0D1117",
+    TERMINAL_GREEN: "#39FF88",
+    AMBER: "#FFB000",
+    BUG_RED: "#FF4D6D",
+    ICE_WHITE: "#E6EDF3"
+  },
   BIT: {
-    SPEED: 300,          // px/s
-    LAG_SPEED: 150,      // px/s na zona de lag (Fase 3)
-    SIZE: 32,            // tamanho visual
-    HITBOX_SCALE: 0.8,   // colisão justa: 80% do visual
-    INVULN_TIME: 1.5,    // segundos piscando após dano
+    SPEED: 300,
+    LAG_SPEED: 150,
+    SIZE: 32,
+    HITBOX_SCALE: 0.8,
+    INVULN_TIME: 1.5,
     MAX_LIVES: 3
   },
   BULLET: {
-    SPEED: 600,          // px/s
-    COOLDOWN: 0.25,      // segundos entre tiros
+    SPEED: 600,
+    COOLDOWN: 0.25,
     SIZE: 8
   },
   PHASES: {

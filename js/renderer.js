@@ -1,5 +1,3 @@
-const ctx = canvas.getContext("2d");
-
 function draw() {
   // Limpa o canvas
   ctx.fillStyle = CONFIG.COLORS.BG;

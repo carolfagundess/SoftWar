@@ -1,9 +1,24 @@
-// --- 1. ESTADO DO JOGO ---
-let gameState = "JOGANDO";
+// --- 1. GANCHOS PARA A PESSOA 2 (ÁUDIO E EFEITOS VISUAIS) ---
+const GAME_EVENTS = {
+  onShoot: () => {},
+  onBugHit: (x, y, combo) => {},
+  onItemCollect: (x, y, type, combo) => {},
+  onPlayerDamage: () => {},
+  onPhaseWin: () => {},
+  onGameOver: () => {},
+  onVictory: () => {}
+};
+
+// --- 2. ESTADO DO JOGO ---
+let gameState = "MENU"; // MENU, JOGANDO, PAUSADO, FIM_FASE, GAME_OVER, VITORIA
 let currentPhase = 1;
 let score = 0;
+let combo = 0;
 let bugsKilledInPhase = 0;
+let phaseTimer = 60;
 let speedMultiplier = 1.0;
+let lastLifeBonus = 0;
+let scoreSaved = false;
 
 let fireTimer = 0;
 let bugSpawnTimer = 0;
@@ -24,7 +39,34 @@ let bugs = [];
 let items = [];
 let lagZones = [];
 
-// --- 2. AUXILIARES DE COLISÃO E FASE ---
+// --- 3. RANKING LOCAL (TOP 10) ---
+const RANKING_KEY = "softwar_top10_ranking";
+
+function getRanking() {
+  try {
+    return JSON.parse(localStorage.getItem(RANKING_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveScoreToRanking(rawName, finalScore) {
+  if (scoreSaved) return;
+  const cleanName = (rawName || "BIT").trim().slice(0, 12).toUpperCase() || "BIT";
+  const ranking = getRanking();
+
+  ranking.push({
+    name: cleanName,
+    score: finalScore,
+    date: new Date().toLocaleDateString("pt-BR")
+  });
+
+  ranking.sort((a, b) => b.score - a.score);
+  localStorage.setItem(RANKING_KEY, JSON.stringify(ranking.slice(0, 10)));
+  scoreSaved = true;
+}
+
+// --- 4. AUXILIARES DE COLISÃO E FLUXO ---
 function getHitbox(x, y, size, scale = 1.0) {
   const scaled = size * scale;
   const offset = (size - scaled) / 2;
@@ -40,16 +82,37 @@ function isColliding(a, b) {
   );
 }
 
+function startNewGame() {
+  score = 0;
+  combo = 0;
+  scoreSaved = false;
+  bit.lives = CONFIG.BIT.MAX_LIVES;
+  bit.hasShield = false;
+  setupPhase(1);
+  gameState = "JOGANDO";
+}
+
 function setupPhase(phaseNumber) {
   currentPhase = phaseNumber;
+  const phaseCfg = CONFIG.PHASES[currentPhase];
+
   bugsKilledInPhase = 0;
+  phaseTimer = phaseCfg.time;
   speedMultiplier = 1.0;
-  bugs = [];
+  fireTimer = 0;
+  bugSpawnTimer = 0.5;
+  itemSpawnTimer = 6;
+
+  bit.x = CONFIG.CANVAS_WIDTH / 2 - bit.size / 2;
+  bit.y = CONFIG.CANVAS_HEIGHT - 80;
+  bit.invulnTimer = 0;
+  bit.inLagZone = false;
+
   bullets = [];
+  bugs = [];
   items = [];
   lagZones = [];
 
-  // Fase 3 adiciona Zonas de Lag no cenário
   if (currentPhase === 3) {
     lagZones.push(
       { x: 140, y: 220, w: 180, h: 120 },
@@ -60,6 +123,9 @@ function setupPhase(phaseNumber) {
 
 function damageBit() {
   if (bit.invulnTimer > 0) return;
+
+  combo = 0;
+  GAME_EVENTS.onPlayerDamage();
 
   if (bit.hasShield) {
     bit.hasShield = false;
@@ -72,27 +138,61 @@ function damageBit() {
 
   if (bit.lives <= 0) {
     gameState = "GAME_OVER";
+    GAME_EVENTS.onGameOver();
+    promptSaveScore();
   }
 }
 
-function advancePhase() {
-  // Bônus por vidas restantes ao final da fase
-  score += bit.lives * CONFIG.SCORE.LIFE_BONUS;
+function completePhase() {
+  lastLifeBonus = bit.lives * CONFIG.SCORE.LIFE_BONUS;
+  score += lastLifeBonus;
 
   if (currentPhase < 3) {
-    setupPhase(currentPhase + 1);
+    gameState = "FIM_FASE";
+    GAME_EVENTS.onPhaseWin();
   } else {
     gameState = "VITORIA";
+    GAME_EVENTS.onVictory();
+    promptSaveScore();
   }
 }
 
-// --- 3. ATUALIZAÇÃO DAS ENTIDADES ---
+function promptSaveScore() {
+  if (scoreSaved) return;
+  setTimeout(() => {
+    const nickname = prompt("Digite seu apelido para o Ranking (até 12 letras):", "BIT");
+    if (nickname !== null) {
+      saveScoreToRanking(nickname, score);
+    }
+  }, 150);
+}
+
+// Controles de fluxo de tela (Esc para pausar, Enter para confirmar)
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Escape") {
+    if (gameState === "JOGANDO") {
+      gameState = "PAUSADO";
+    } else if (gameState === "PAUSADO") {
+      gameState = "JOGANDO";
+    }
+  }
+
+  if (e.code === "Enter") {
+    if (gameState === "MENU" || gameState === "GAME_OVER" || gameState === "VITORIA") {
+      startNewGame();
+    } else if (gameState === "FIM_FASE") {
+      setupPhase(currentPhase + 1);
+      gameState = "JOGANDO";
+    }
+  }
+});
+
+// --- 5. ATUALIZAÇÃO DAS ENTIDADES ---
 function updateBit(dt) {
   if (bit.invulnTimer > 0) {
     bit.invulnTimer = Math.max(0, bit.invulnTimer - dt);
   }
 
-  // Verifica se está pisando em alguma Zona de Lag (Fase 3)
   const bitBox = getHitbox(bit.x, bit.y, bit.size, CONFIG.BIT.HITBOX_SCALE);
   bit.inLagZone = lagZones.some((zone) => isColliding(bitBox, zone));
 
@@ -133,6 +233,7 @@ function updateShooting(dt) {
     });
 
     fireTimer = CONFIG.BULLET.COOLDOWN;
+    GAME_EVENTS.onShoot();
   }
 }
 
@@ -167,7 +268,6 @@ function updateBugs(dt) {
     const bug = bugs[i];
     bug.y += bug.speed * speedMultiplier * dt;
 
-    // Fase 3: bugs descem em zigue-zague
     if (currentPhase === 3) {
       bug.x += bug.zigzagDir * 140 * dt;
       if (bug.x <= 0 || bug.x + bug.size >= CONFIG.CANVAS_WIDTH) {
@@ -175,7 +275,6 @@ function updateBugs(dt) {
       }
     }
 
-    // Bug ultrapassou a base -> dano + penalidade progressiva
     if (bug.y > CONFIG.CANVAS_HEIGHT) {
       bugs.splice(i, 1);
       speedMultiplier += 0.05;
@@ -185,7 +284,6 @@ function updateBugs(dt) {
 }
 
 function updateItems(dt) {
-  // Café e Escudo surgem a partir da Fase 2
   if (currentPhase < 2) return;
 
   itemSpawnTimer -= dt;
@@ -211,7 +309,7 @@ function updateItems(dt) {
 function checkCollisions() {
   const bitBox = getHitbox(bit.x, bit.y, bit.size, CONFIG.BIT.HITBOX_SCALE);
 
-  // 1. Tiros vs. Bugs
+  // 1. Tiros vs. Bugs (100% da caixa visual do bug para acerto preciso)
   for (let bIdx = bullets.length - 1; bIdx >= 0; bIdx--) {
     const bullet = bullets[bIdx];
     const bulletBox = {
@@ -223,16 +321,18 @@ function checkCollisions() {
 
     for (let eIdx = bugs.length - 1; eIdx >= 0; eIdx--) {
       const bug = bugs[eIdx];
-      const bugBox = getHitbox(bug.x, bug.y, bug.size, CONFIG.BIT.HITBOX_SCALE);
+      const bugBox = getHitbox(bug.x, bug.y, bug.size, 1.0);
 
       if (isColliding(bulletBox, bugBox)) {
         bullets.splice(bIdx, 1);
         bugs.splice(eIdx, 1);
+        combo += 1;
         score += CONFIG.SCORE.BUG_KILL;
         bugsKilledInPhase += 1;
+        GAME_EVENTS.onBugHit(bug.x, bug.y, combo);
 
         if (bugsKilledInPhase >= CONFIG.PHASES[currentPhase].goal) {
-          advancePhase();
+          completePhase();
           return;
         }
         break;
@@ -240,7 +340,7 @@ function checkCollisions() {
     }
   }
 
-  // 2. Bit vs. Bugs
+  // 2. Bit vs. Bugs (hitbox justa de 80%)
   for (let eIdx = bugs.length - 1; eIdx >= 0; eIdx--) {
     const bug = bugs[eIdx];
     const bugBox = getHitbox(bug.x, bug.y, bug.size, CONFIG.BIT.HITBOX_SCALE);
@@ -251,23 +351,34 @@ function checkCollisions() {
     }
   }
 
-  // 3. Bit vs. Itens (Café / Escudo com margem maior de coleta)
+  // 3. Bit vs. Itens (margem ampliada de 120%)
   for (let iIdx = items.length - 1; iIdx >= 0; iIdx--) {
     const item = items[iIdx];
     const itemBox = getHitbox(item.x, item.y, item.size, CONFIG.ITEMS.COLLECT_SCALE);
 
     if (isColliding(bitBox, itemBox)) {
+      combo += 1;
       if (item.type === "COFFEE") {
         score += CONFIG.SCORE.COFFEE;
       } else if (item.type === "SHIELD") {
         bit.hasShield = true;
       }
+      GAME_EVENTS.onItemCollect(item.x, item.y, item.type, combo);
       items.splice(iIdx, 1);
     }
   }
 }
 
 function update(dt) {
+  phaseTimer -= dt;
+  if (phaseTimer <= 0) {
+    phaseTimer = 0;
+    gameState = "GAME_OVER";
+    GAME_EVENTS.onGameOver();
+    promptSaveScore();
+    return;
+  }
+
   updateBit(dt);
   updateShooting(dt);
   updateBullets(dt);
@@ -276,7 +387,7 @@ function update(dt) {
   checkCollisions();
 }
 
-// --- 4. GAME LOOP ---
+// --- 6. GAME LOOP ---
 let lastTime = 0;
 
 function gameLoop(timestamp) {
@@ -292,5 +403,4 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-setupPhase(1);
 requestAnimationFrame(gameLoop);

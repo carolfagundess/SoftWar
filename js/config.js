@@ -6,7 +6,8 @@ const CONFIG = {
     TERMINAL_GREEN: "#39FF88",
     AMBER: "#FFB000",
     BUG_RED: "#FF4D6D",
-    ICE_WHITE: "#E6EDF3"
+    ICE_WHITE: "#E6EDF3",
+    LAG_ZONE: "rgba(255, 77, 109, 0.18)"
   },
   BIT: {
     SPEED: 300,
@@ -17,9 +18,15 @@ const CONFIG = {
     MAX_LIVES: 3
   },
   BULLET: {
-    SPEED: 600,
-    COOLDOWN: 0.25,
-    SIZE: 8
+    SPEED: 1000,
+    COOLDOWN: 0.15,
+    SIZE: 5
+
+  },
+  ITEMS: {
+    SIZE: 24,
+    SPEED: 120,
+    COLLECT_SCALE: 1.2 // margem maior que o desenho conforme GDD
   },
   PHASES: {
     1: { name: "1 - Hello World", goal: 10, bugSpeed: 100, maxBugs: 3, time: 60 },

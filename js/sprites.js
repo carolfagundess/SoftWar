@@ -184,6 +184,53 @@ const SPRITE_DATA = {
     "aAAAAAYW"
   ],
 
+  // Badges (12x12 -> 24x24)
+  // 0 WARNINGS: check branco num círculo verde
+  BADGE_ZERO_WARNINGS: [
+    "....GGGG....",
+    "..GGddddGG..",
+    ".GddddddddG.",
+    ".GddddddddG.",
+    "GddddddddWdG",
+    "GdddddddWddG",
+    "GddWdddWdddG",
+    "GdddWdWddddG",
+    ".GdddWddddG.",
+    ".GddddddddG.",
+    "..GGddddGG..",
+    "....GGGG...."
+  ],
+  // COMBO x5: raio âmbar
+  BADGE_COMBO: [
+    ".....AAAA...",
+    "....AYAA....",
+    "....AYA.....",
+    "...AYAA.....",
+    "...AYAAAAA..",
+    "..AAAAAAAA..",
+    "......AAA...",
+    ".....AAa....",
+    ".....AA.....",
+    "....AAa.....",
+    "....Aa......",
+    "...Aa......."
+  ],
+  // REFACTOR RÁPIDO: cronômetro
+  BADGE_REFACTOR: [
+    ".....WW.....",
+    "....kWWk....",
+    "...WWWWWW...",
+    "..WkkkkkkW..",
+    ".WkkkkGkkkW.",
+    ".WkkkkGkkkW.",
+    ".WkkkkGGGkW.",
+    ".WkkkkkkkkW.",
+    ".WkkkkkkkkW.",
+    "..WkkkkkkW..",
+    "...WWWWWW...",
+    "............"
+  ],
+
   // Coração do HUD (7x6 -> 14x12)
   HEART: [
     ".RR.RR.",
@@ -266,5 +313,10 @@ const SPRITES = {
   aim: buildSprite(SPRITE_DATA.AIM, 2),
   bullet: buildSprite(SPRITE_DATA.BULLET, 2),
   heart: buildSprite(SPRITE_DATA.HEART, 2),
+  badges: {
+    ZERO_WARNINGS: buildSprite(SPRITE_DATA.BADGE_ZERO_WARNINGS, 2),
+    COMBO_X5: buildSprite(SPRITE_DATA.BADGE_COMBO, 2),
+    REFACTOR: buildSprite(SPRITE_DATA.BADGE_REFACTOR, 2)
+  },
   shieldRing: buildShieldRing(2)
 };

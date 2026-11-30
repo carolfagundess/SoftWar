@@ -1,12 +1,41 @@
 // --- 1. GANCHOS PARA A PESSOA 2 (ÁUDIO E EFEITOS VISUAIS) ---
 const GAME_EVENTS = {
-  onShoot: () => {},
-  onBugHit: (x, y, combo) => {},
-  onItemCollect: (x, y, type, combo) => {},
-  onPlayerDamage: () => {},
-  onPhaseWin: () => {},
-  onGameOver: () => {},
-  onVictory: () => {}
+  onShoot: () => {
+    SFX.shoot();
+  },
+  onBugHit: (x, y, combo) => {
+    SFX.bugHit(combo);
+    spawnFloatingText(x + 14, y + 10, `+${CONFIG.SCORE.BUG_KILL}`, CONFIG.COLORS.AMBER);
+    if (combo >= 2) spawnFloatingText(x + 14, y + 28, `COMBO x${combo}`, CONFIG.COLORS.TERMINAL_GREEN, 11);
+  },
+  onItemCollect: (x, y, type, combo) => {
+    SFX.itemCollect(type, combo);
+    if (type === "COFFEE") {
+      spawnFloatingText(x + 12, y + 6, `+${CONFIG.SCORE.COFFEE}`, CONFIG.COLORS.AMBER, 18);
+    } else {
+      spawnFloatingText(x + 12, y + 6, "FIREWALL!", CONFIG.COLORS.TERMINAL_GREEN, 14);
+    }
+  },
+  onPlayerDamage: () => {
+    SFX.playerDamage();
+    // Chamado antes do escudo ser consumido: se havia escudo, o dano foi bloqueado
+    const blocked = bit.hasShield;
+    triggerScreenShake(blocked ? CONFIG.COLORS.TERMINAL_GREEN : CONFIG.COLORS.BUG_RED);
+    spawnFloatingText(
+      bit.x + bit.size / 2, bit.y - 4,
+      blocked ? "BLOQUEADO!" : "-1 VIDA",
+      blocked ? CONFIG.COLORS.TERMINAL_GREEN : CONFIG.COLORS.BUG_RED, 14
+    );
+  },
+  onPhaseWin: () => {
+    SFX.phaseWin();
+  },
+  onGameOver: () => {
+    SFX.gameOver();
+  },
+  onVictory: () => {
+    SFX.victory();
+  }
 };
 
 // --- 2. ESTADO DO JOGO ---
